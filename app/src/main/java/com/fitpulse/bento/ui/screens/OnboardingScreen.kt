@@ -26,6 +26,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.fitpulse.bento.data.prefs.BmiCalculator
 import com.fitpulse.bento.data.prefs.UserProfile
+import com.fitpulse.bento.data.prefs.UserProfileUnits
 import com.fitpulse.bento.ui.components.BentoCard
 import com.fitpulse.bento.ui.theme.Lime
 import java.util.Locale
@@ -41,15 +42,16 @@ fun OnboardingScreen(
     var heightUnit by remember(initialProfile) { mutableStateOf(initialProfile.heightUnit) }
     var weightUnit by remember(initialProfile) { mutableStateOf(initialProfile.weightUnit) }
     var heightCmInput by remember(initialProfile) { mutableStateOf(formatNumber(initialProfile.heightCm)) }
-    var heightFeetInput by remember(initialProfile) {
-        mutableStateOf((initialProfile.heightCm / 30.48).toInt().toString())
+    val initialHeightImperial = remember(initialProfile) {
+        UserProfileUnits.centimetersToFeetAndInches(initialProfile.heightCm)
     }
+    var heightFeetInput by remember(initialProfile) { mutableStateOf(initialHeightImperial.feet.toString()) }
     var heightInchesInput by remember(initialProfile) {
-        mutableStateOf(formatNumber((initialProfile.heightCm / 2.54) % 12))
+        mutableStateOf(formatNumber(initialHeightImperial.inches))
     }
     var weightKgInput by remember(initialProfile) { mutableStateOf(formatNumber(initialProfile.weightKg)) }
     var weightLbsInput by remember(initialProfile) {
-        mutableStateOf(formatNumber(initialProfile.weightKg * 2.20462262))
+        mutableStateOf(formatNumber(UserProfileUnits.kilogramsToPounds(initialProfile.weightKg)))
     }
 
     val normalizedHeightCm = if (heightUnit == "cm") {
@@ -57,12 +59,13 @@ fun OnboardingScreen(
     } else {
         val feet = heightFeetInput.toIntOrNull()
         val inches = parseNumber(heightInchesInput)
-        if (feet == null || inches == null) null else feet * 30.48 + inches * 2.54
+        if (feet == null || feet < 0 || inches == null || inches !in 0.0..<12.0) null
+        else UserProfileUnits.feetAndInchesToCentimeters(feet, inches)
     }
     val normalizedWeightKg = if (weightUnit == "kg") {
         parseNumber(weightKgInput)
     } else {
-        parseNumber(weightLbsInput)?.div(2.20462262)
+        parseNumber(weightLbsInput)?.takeIf { it >= 0.0 }?.let(UserProfileUnits::poundsToKilograms)
     }
     val bmi = if (normalizedHeightCm != null && normalizedWeightKg != null) {
         BmiCalculator.calculate(normalizedWeightKg, normalizedHeightCm)
@@ -114,17 +117,22 @@ fun OnboardingScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 UnitChoice("cm", heightUnit == "cm") {
                     if (heightUnit != "cm") {
-                        val feet = heightFeetInput.toIntOrNull() ?: 0
-                        val inches = heightInchesInput.toDoubleOrNull() ?: 0.0
-                        heightCmInput = formatNumber(feet * 30.48 + inches * 2.54)
+                        val feet = heightFeetInput.toIntOrNull()
+                        val inches = parseNumber(heightInchesInput)
+                        if (feet != null && feet >= 0 && inches != null && inches in 0.0..<12.0) {
+                            heightCmInput = formatNumber(UserProfileUnits.feetAndInchesToCentimeters(feet, inches))
+                        }
                         heightUnit = "cm"
                     }
                 }
                 UnitChoice("ft / in", heightUnit == "ft/in") {
                     if (heightUnit != "ft/in") {
-                        val cm = parseNumber(heightCmInput) ?: 170.0
-                        heightFeetInput = (cm / 30.48).toInt().toString()
-                        heightInchesInput = formatNumber((cm / 2.54) % 12)
+                        val cm = parseNumber(heightCmInput)?.takeIf { it > 0.0 }
+                        if (cm != null) {
+                            val height = UserProfileUnits.centimetersToFeetAndInches(cm)
+                            heightFeetInput = height.feet.toString()
+                            heightInchesInput = formatNumber(height.inches)
+                        }
                         heightUnit = "ft/in"
                     }
                 }
@@ -166,13 +174,15 @@ fun OnboardingScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 UnitChoice("kg", weightUnit == "kg") {
                     if (weightUnit != "kg") {
-                        weightKgInput = formatNumber((parseNumber(weightLbsInput) ?: 154.3) / 2.20462262)
+                        val pounds = parseNumber(weightLbsInput)?.takeIf { it >= 0.0 } ?: 154.3
+                        weightKgInput = formatNumber(UserProfileUnits.poundsToKilograms(pounds))
                         weightUnit = "kg"
                     }
                 }
                 UnitChoice("lbs", weightUnit == "lbs") {
                     if (weightUnit != "lbs") {
-                        weightLbsInput = formatNumber((parseNumber(weightKgInput) ?: 70.0) * 2.20462262)
+                        val kilograms = parseNumber(weightKgInput)?.takeIf { it >= 0.0 } ?: 70.0
+                        weightLbsInput = formatNumber(UserProfileUnits.kilogramsToPounds(kilograms))
                         weightUnit = "lbs"
                     }
                 }

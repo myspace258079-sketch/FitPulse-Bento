@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import com.fitpulse.bento.data.local.DailyActivityEntity
 import com.fitpulse.bento.ui.WorkoutUiState
 import com.fitpulse.bento.ui.components.BentoCard
+import com.fitpulse.bento.ui.components.HealthConnectStatusCard
 import com.fitpulse.bento.ui.components.WaterQuickTile
 import com.fitpulse.bento.ui.theme.Cyan
 import com.fitpulse.bento.ui.theme.Lime
@@ -93,9 +94,7 @@ fun TodayScreen(
                 Text(state.activity.source, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        TextButton(onClick = onConnectHealth, modifier = Modifier.fillMaxWidth()) {
-            Text(if (state.healthConnected) "Health Connect synced · Refresh" else "Connect Health Connect · Sync activity")
-        }
+        HealthConnectStatusCard(state.healthStatus, onConnectHealth)
         WaterQuickTile(state.activity.waterMl, 2_500, onAddWater)
         state.workouts.firstOrNull()?.let { workout ->
             BentoCard {

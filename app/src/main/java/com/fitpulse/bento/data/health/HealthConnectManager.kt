@@ -11,7 +11,11 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
-data class HealthActivity(val steps: Long, val activeCalories: Double)
+data class HealthActivity(
+    val steps: Long,
+    val activeCalories: Double,
+    val hasActiveCaloriesRecords: Boolean
+)
 
 class HealthConnectManager(context: Context) {
     private val appContext = context.applicationContext
@@ -40,12 +44,17 @@ class HealthConnectManager(context: Context) {
                 timeRangeFilter = TimeRangeFilter.between(start, end)
             )
         ).records.sumOf { it.count }
-        val calories = client.readRecords(
+        val calorieRecords = client.readRecords(
             ReadRecordsRequest(
                 recordType = ActiveCaloriesBurnedRecord::class,
                 timeRangeFilter = TimeRangeFilter.between(start, end)
             )
-        ).records.sumOf { it.energy.inKilocalories }
-        return HealthActivity(steps = steps, activeCalories = calories)
+        ).records
+        val calories = calorieRecords.sumOf { it.energy.inKilocalories }
+        return HealthActivity(
+            steps = steps,
+            activeCalories = calories,
+            hasActiveCaloriesRecords = calorieRecords.isNotEmpty()
+        )
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.fitpulse.bento.ui.WorkoutUiState
 import com.fitpulse.bento.ui.components.BentoCard
+import com.fitpulse.bento.ui.components.HealthConnectStatusCard
 import com.fitpulse.bento.data.prefs.UserProfile
 import com.fitpulse.bento.ui.theme.Lime
 
@@ -28,6 +29,7 @@ import com.fitpulse.bento.ui.theme.Lime
 fun ProfileScreen(
     state: WorkoutUiState,
     onEditProfile: () -> Unit,
+    onConnectHealth: () -> Unit,
     onExport: (String) -> Unit,
     onReminders: () -> Unit
 ) {
@@ -61,6 +63,7 @@ fun ProfileScreen(
             }
             Text("Name and body metrics stay on this device. Metrics inform the optional step-calorie estimate.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
+        HealthConnectStatusCard(state.healthStatus, onConnectHealth)
         BentoCard {
             Text("PLATE CALCULATOR", color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(8.dp))

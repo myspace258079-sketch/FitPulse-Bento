@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
                 ) { granted ->
                     val manager = (application as FitPulseApplication).repository.healthConnect
                     val connected = manager.permissions.all { it in granted }
-                    viewModel.setHealthConnected(connected)
+                    viewModel.setHealthPermissionResult(connected)
                     if (connected) viewModel.syncHealthData()
                 }
                 val notificationLauncher = rememberLauncherForActivityResult(
@@ -89,6 +89,16 @@ class MainActivity : ComponentActivity() {
                 ) { allowed ->
                     if (allowed) ReminderScheduler.schedule(context)
                     else Toast.makeText(context, "Notifications are off; reminders stay disabled.", Toast.LENGTH_SHORT).show()
+                }
+                val connectOrRefreshHealth = {
+                    val manager = (application as FitPulseApplication).repository.healthConnect
+                    if (manager.availability() != HealthConnectClient.SDK_AVAILABLE) {
+                        viewModel.syncHealthData()
+                    } else if (state.healthStatus == com.fitpulse.bento.ui.HealthConnectionStatus.CONNECTED) {
+                        viewModel.syncHealthData()
+                    } else {
+                        healthLauncher.launch(manager.permissions)
+                    }
                 }
 
                 LaunchedEffect(Unit) { ReminderScheduler.schedule(context) }
@@ -170,15 +180,7 @@ class MainActivity : ComponentActivity() {
                                     onSelectDay = viewModel::selectDay,
                                     onAddWater = viewModel::addWater,
                                     onStartWorkout = { viewModel.startWorkout(); tab = AppTab.Workout },
-                                    onConnectHealth = {
-                                        val manager = (application as FitPulseApplication).repository.healthConnect
-                                        when (manager.availability()) {
-                                            HealthConnectClient.SDK_AVAILABLE -> healthLauncher.launch(manager.permissions)
-                                            HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED ->
-                                                Toast.makeText(context, "Install or update Health Connect to sync activity.", Toast.LENGTH_LONG).show()
-                                            else -> Toast.makeText(context, "Health Connect is not available on this device.", Toast.LENGTH_LONG).show()
-                                        }
-                                    },
+                                    onConnectHealth = connectOrRefreshHealth,
                                     onOpenRoutines = { tab = AppTab.Routines }
                                 )
                                 AppTab.Workout -> ActiveWorkoutScreen(
@@ -203,6 +205,7 @@ class MainActivity : ComponentActivity() {
                                 AppTab.Profile -> ProfileScreen(
                                     state = state,
                                     onEditProfile = { profileEditing = true },
+                                    onConnectHealth = connectOrRefreshHealth,
                                     onExport = { format ->
                                         coroutineScope.launch {
                                             try {

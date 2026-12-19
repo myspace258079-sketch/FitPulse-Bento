@@ -30,6 +30,12 @@ data class WorkoutExerciseUi(
     val cardio: Boolean = false
 )
 
+enum class HealthConnectionStatus {
+    CONNECTED,
+    PERMISSION_NEEDED,
+    FALLBACK_FORMULA_ACTIVE
+}
+
 data class WorkoutUiState(
     val selectedDay: String = "Mon",
     val activity: DailyActivityEntity = DailyActivityEntity(day = ""),
@@ -41,7 +47,7 @@ data class WorkoutUiState(
     val notes: String = "",
     val restSeconds: Int = 0,
     val usePounds: Boolean = false,
-    val healthConnected: Boolean = false,
+    val healthStatus: HealthConnectionStatus = HealthConnectionStatus.PERMISSION_NEEDED,
     val bodyWeightKg: Double = 70.0,
     val bodyHeightCm: Double = 170.0,
     val profile: UserProfile = UserProfile(),
@@ -59,6 +65,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     init {
         val (weight, height) = repository.bodyMetrics()
         _state.value = _state.value.copy(bodyWeightKg = weight, bodyHeightCm = height)
+        viewModelScope.launch { refreshHealthStatus() }
         viewModelScope.launch {
             repository.userProfile.collect { profile ->
                 _state.value = _state.value.copy(
@@ -95,9 +102,12 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
                     notes = activeWorkout.notes,
                     exercises = restoredExercises
                 )
+                resumeRestTimer()
             } else {
+                restJob?.cancel()
                 getApplication<FitPulseApplication>().getSharedPreferences("fitpulse_settings", 0)
-                    .edit().putBoolean("workout_active", false).apply()
+                    .edit().putBoolean("workout_active", false).remove(REST_END_AT).apply()
+                com.fitpulse.bento.workers.RestTimerNotifications.stop(getApplication())
             }
             repository.dao.workouts().collect { list -> _state.value = _state.value.copy(workouts = list) }
         }
@@ -209,20 +219,23 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
 
     fun startRestTimer(seconds: Int) {
         restJob?.cancel()
-        _state.value = _state.value.copy(restSeconds = seconds)
         val app = getApplication<FitPulseApplication>()
-        if (seconds > 0) com.fitpulse.bento.workers.RestTimerNotifications.start(app, seconds)
-        else com.fitpulse.bento.workers.RestTimerNotifications.stop(app)
-        restJob = viewModelScope.launch {
-            while (_state.value.restSeconds > 0) {
-                delay(1_000)
-                _state.value = _state.value.copy(restSeconds = (_state.value.restSeconds - 1).coerceAtLeast(0))
-            }
+        val settings = app.getSharedPreferences("fitpulse_settings", 0)
+        if (seconds <= 0) {
+            settings.edit().remove(REST_END_AT).apply()
+            _state.value = _state.value.copy(restSeconds = 0)
+            com.fitpulse.bento.workers.RestTimerNotifications.stop(app)
+            return
         }
+        val endAt = System.currentTimeMillis() + seconds * 1_000L
+        settings.edit().putLong(REST_END_AT, endAt).apply()
+        _state.value = _state.value.copy(restSeconds = seconds)
+        com.fitpulse.bento.workers.RestTimerNotifications.start(app, seconds)
+        tickRestTimer(endAt)
     }
 
     fun addRestTime(seconds: Int) {
-        startRestTimer(_state.value.restSeconds + seconds)
+        if (seconds > 0) startRestTimer(_state.value.restSeconds + seconds)
     }
 
     fun finishWorkout() {
@@ -232,7 +245,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
                 notesJob?.cancel()
                 repository.dao.finishWorkout(id, System.currentTimeMillis(), _state.value.notes)
                 getApplication<FitPulseApplication>().getSharedPreferences("fitpulse_settings", 0)
-                    .edit().putBoolean("workout_active", false).apply()
+                    .edit().putBoolean("workout_active", false).remove(REST_END_AT).apply()
                 restJob?.cancel()
                 com.fitpulse.bento.workers.RestTimerNotifications.stop(getApplication())
                 _state.value = _state.value.copy(activeWorkoutId = null, restSeconds = 0, exercises = emptyList(), notes = "")
@@ -281,18 +294,33 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun setHealthConnected(connected: Boolean) {
-        _state.value = _state.value.copy(healthConnected = connected)
+    fun setHealthPermissionResult(connected: Boolean) {
+        _state.value = _state.value.copy(
+            healthStatus = if (connected) HealthConnectionStatus.CONNECTED
+            else HealthConnectionStatus.PERMISSION_NEEDED
+        )
     }
 
     fun syncHealthData() {
         viewModelScope.launch {
             try {
-                val granted = repository.healthConnect.grantedPermissions()
-                if (repository.healthConnect.permissions.all { it in granted }) {
-                    repository.refreshFromHealthConnect()
-                } else {
+                if (repository.healthConnect.availability() !=
+                    androidx.health.connect.client.HealthConnectClient.SDK_AVAILABLE
+                ) {
                     repository.useFallbackActivity()
+                    _state.value = _state.value.copy(healthStatus = HealthConnectionStatus.FALLBACK_FORMULA_ACTIVE)
+                } else {
+                    val granted = repository.healthConnect.grantedPermissions()
+                    if (repository.healthConnect.permissions.all { it in granted }) {
+                        val fallbackUsed = repository.refreshFromHealthConnect()
+                        _state.value = _state.value.copy(
+                            healthStatus = if (fallbackUsed) HealthConnectionStatus.FALLBACK_FORMULA_ACTIVE
+                            else HealthConnectionStatus.CONNECTED
+                        )
+                    } else {
+                        repository.useFallbackActivity()
+                        _state.value = _state.value.copy(healthStatus = HealthConnectionStatus.PERMISSION_NEEDED)
+                    }
                 }
                 repository.todayActivity()?.let { _state.value = _state.value.copy(activity = it) }
                 _state.value = _state.value.copy(errorMessage = null)
@@ -302,9 +330,61 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    private suspend fun refreshHealthStatus() {
+        try {
+            val status = if (repository.healthConnect.availability() !=
+                androidx.health.connect.client.HealthConnectClient.SDK_AVAILABLE
+            ) {
+                HealthConnectionStatus.FALLBACK_FORMULA_ACTIVE
+            } else {
+                val granted = repository.healthConnect.grantedPermissions()
+                if (repository.healthConnect.permissions.all { it in granted }) {
+                    HealthConnectionStatus.CONNECTED
+                } else {
+                    HealthConnectionStatus.PERMISSION_NEEDED
+                }
+            }
+            _state.value = _state.value.copy(healthStatus = status)
+        } catch (error: Exception) {
+            _state.value = _state.value.copy(errorMessage = error.localizedMessage ?: "Could not check Health Connect status")
+        }
+    }
+
+    private fun resumeRestTimer() {
+        val settings = getApplication<FitPulseApplication>().getSharedPreferences("fitpulse_settings", 0)
+        val endAt = settings.getLong(REST_END_AT, 0L)
+        val remaining = ((endAt - System.currentTimeMillis() + 999L) / 1_000L).toInt().coerceAtLeast(0)
+        if (remaining > 0) {
+            _state.value = _state.value.copy(restSeconds = remaining)
+            tickRestTimer(endAt)
+        } else {
+            settings.edit().remove(REST_END_AT).apply()
+            com.fitpulse.bento.workers.RestTimerNotifications.stop(getApplication())
+        }
+    }
+
+    private fun tickRestTimer(endAt: Long) {
+        restJob = viewModelScope.launch {
+            while (true) {
+                val remaining = ((endAt - System.currentTimeMillis() + 999L) / 1_000L).toInt().coerceAtLeast(0)
+                _state.value = _state.value.copy(restSeconds = remaining)
+                if (remaining == 0) {
+                    getApplication<FitPulseApplication>().getSharedPreferences("fitpulse_settings", 0)
+                        .edit().remove(REST_END_AT).apply()
+                    break
+                }
+                delay(250)
+            }
+        }
+    }
+
     fun clearError() {
         _state.value = _state.value.copy(errorMessage = null)
     }
 
     fun availableExercises() = mondayToSaturdaySeeds
+
+    private companion object {
+        const val REST_END_AT = "rest_timer_end_at"
+    }
 }

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="900" viewBox="0 0 1200 900" role="img" aria-labelledby="title desc">
+  <title id="title">FitPulse Bento — Monday to Saturday exercise library concept</title>
+  <desc id="desc">Original illustrative reference sheet for the seeded weekly strength, cardio, treadmill, cycling, and HIIT exercise library.</desc>
+  <rect width="1200" height="900" rx="48" fill="#0B0D10"/>
+  <text x="64" y="66" fill="#C8FF3D" font-family="sans-serif" font-size="18" font-weight="700" letter-spacing="3">FITPULSE / BENTO</text>
+  <text x="64" y="132" fill="#F4F6F8" font-family="sans-serif" font-size="44" font-weight="700">The Mon—Sat training library</text>
+  <text x="64" y="170" fill="#8A96A6" font-family="sans-serif" font-size="17">UPPER · LOWER · CARDIO  /  EXERCISE REFERENCE</text>
+  <g font-family="sans-serif">
+    <rect x="64" y="210" width="520" height="300" rx="26" fill="#13171D" stroke="#242B35" stroke-width="2"/>
+    <text x="96" y="254" fill="#C8FF3D" font-size="15" font-weight="700" letter-spacing="2">MON + THU · UPPER PUSH / PULL</text>
+    <text x="96" y="304" fill="#F4F6F8" font-size="19" font-weight="700">Barbell Bench Press</text><text x="520" y="304" fill="#38BDF8" font-size="15" text-anchor="end">CHEST</text>
+    <text x="96" y="350" fill="#F4F6F8" font-size="18">Incline Dumbbell Fly</text>
+    <text x="96" y="392" fill="#F4F6F8" font-size="18">Barbell Rows</text>
+    <text x="96" y="434" fill="#F4F6F8" font-size="18">Dumbbell Bicep Curls</text>
+    <text x="96" y="477" fill="#8A96A6" font-size="14">4 MOVEMENTS · 3 WORKING SETS</text>
+    <rect x="616" y="210" width="520" height="300" rx="26" fill="#13171D" stroke="#242B35" stroke-width="2"/>
+    <text x="648" y="254" fill="#C8FF3D" font-size="15" font-weight="700" letter-spacing="2">WED + FRI · LOWER / SHOULDERS</text>
+    <text x="648" y="304" fill="#F4F6F8" font-size="19" font-weight="700">Barbell Squats</text><text x="1072" y="304" fill="#38BDF8" font-size="15" text-anchor="end">QUADS</text>
+    <text x="648" y="350" fill="#F4F6F8" font-size="18">Romanian Deadlift</text>
+    <text x="648" y="392" fill="#F4F6F8" font-size="18">Dumbbell Overhead Press</text>
+    <text x="648" y="434" fill="#F4F6F8" font-size="18">Lateral Raises</text>
+    <text x="648" y="477" fill="#8A96A6" font-size="14">4 MOVEMENTS · 3 WORKING SETS</text>
+    <rect x="64" y="538" width="1072" height="286" rx="26" fill="#13171D" stroke="#242B35" stroke-width="2"/>
+    <text x="96" y="582" fill="#38BDF8" font-size="15" font-weight="700" letter-spacing="2">SATURDAY · CARDIO &amp; ENDURANCE</text>
+    <g text-anchor="middle">
+      <rect x="96" y="612" width="238" height="142" rx="20" fill="#1B212A"/><text x="215" y="670" fill="#C8FF3D" font-size="30" font-weight="700">RUN</text><text x="215" y="708" fill="#F4F6F8" font-size="16">Treadmill Running</text>
+      <rect x="354" y="612" width="238" height="142" rx="20" fill="#1B212A"/><text x="473" y="670" fill="#38BDF8" font-size="30" font-weight="700">RIDE</text><text x="473" y="708" fill="#F4F6F8" font-size="16">Stationary Cycling</text>
+      <rect x="612" y="612" width="238" height="142" rx="20" fill="#1B212A"/><text x="731" y="670" fill="#C8FF3D" font-size="30" font-weight="700">FLOW</text><text x="731" y="708" fill="#F4F6F8" font-size="16">Elliptical Trainer</text>
+      <rect x="870" y="612" width="238" height="142" rx="20" fill="#1B212A"/><text x="989" y="670" fill="#38BDF8" font-size="30" font-weight="700">HIIT</text><text x="989" y="708" fill="#F4F6F8" font-size="16">Jump Rope</text>
+    </g>
+    <text x="96" y="790" fill="#8A96A6" font-size="14">DURATION + INTERVAL TRACKING  ·  EXERCISE LIBRARY CONCEPT</text>
+  </g>
+</svg>

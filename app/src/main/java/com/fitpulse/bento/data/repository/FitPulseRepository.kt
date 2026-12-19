@@ -50,14 +50,23 @@ class FitPulseRepository(
         dao.addWater(todayKey(), ml)
     }
 
-    suspend fun refreshFromHealthConnect() {
+    suspend fun refreshFromHealthConnect(): Boolean {
         val health = healthConnect.readToday()
         dao.insertActivity(DailyActivityEntity(day = todayKey()))
-        dao.updateHealth(todayKey(), health.steps, health.activeCalories, "Health Connect")
+        val calories = if (health.hasActiveCaloriesRecords) {
+            health.activeCalories
+        } else {
+            val (weight, height) = bodyMetrics()
+            StepCaloriesMapper.estimateActiveCalories(health.steps, weight, height).toDouble()
+        }
+        val source = if (health.hasActiveCaloriesRecords) "Health Connect" else "Estimated"
+        dao.updateHealth(todayKey(), health.steps, calories, source)
+        return !health.hasActiveCaloriesRecords
     }
 
     suspend fun useFallbackActivity() {
         val activity = todayActivity() ?: DailyActivityEntity(day = todayKey())
+        dao.insertActivity(activity)
         val weight = preferences.getFloat("weight_kg", 70f).toDouble()
         val height = preferences.getFloat("height_cm", 170f).toDouble()
         dao.updateHealth(

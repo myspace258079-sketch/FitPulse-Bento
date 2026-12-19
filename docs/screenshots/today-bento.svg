@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1200" viewBox="0 0 900 1200" role="img" aria-labelledby="title desc">
+  <title id="title">FitPulse Bento — Today dashboard concept</title>
+  <desc id="desc">Original illustrative dark dashboard mockup with activity, training split, and hydration cards.</desc>
+  <rect width="900" height="1200" rx="54" fill="#0B0D10"/>
+  <text x="64" y="58" fill="#C8FF3D" font-family="sans-serif" font-size="18" font-weight="700" letter-spacing="3">FITPULSE / BENTO</text>
+  <text x="64" y="125" fill="#F4F6F8" font-family="sans-serif" font-size="48" font-weight="700">Today, stronger.</text>
+  <text x="64" y="160" fill="#8A96A6" font-family="sans-serif" font-size="18">FRIDAY, 19 DEC  ·  आजचा दिवस</text>
+  <rect x="64" y="198" width="772" height="330" rx="28" fill="#13171D" stroke="#242B35" stroke-width="2"/>
+  <text x="96" y="245" fill="#8A96A6" font-family="sans-serif" font-size="16" letter-spacing="2">YOUR TRAINING SPLIT</text>
+  <g font-family="sans-serif" font-size="17" font-weight="700" text-anchor="middle">
+    <rect x="96" y="270" width="100" height="48" rx="18" fill="#1B212A"/><text x="146" y="301" fill="#8A96A6">MON</text>
+    <rect x="207" y="270" width="100" height="48" rx="18" fill="#1B212A"/><text x="257" y="301" fill="#8A96A6">WED</text>
+    <rect x="318" y="270" width="100" height="48" rx="18" fill="#1B212A"/><text x="368" y="301" fill="#8A96A6">THU</text>
+    <rect x="429" y="270" width="100" height="48" rx="18" fill="#C8FF3D"/><text x="479" y="301" fill="#0B0D10">FRI</text>
+    <rect x="540" y="270" width="100" height="48" rx="18" fill="#1B212A"/><text x="590" y="301" fill="#8A96A6">SAT</text>
+  </g>
+  <text x="96" y="370" fill="#F4F6F8" font-family="sans-serif" font-size="24" font-weight="700">Lower body + shoulders</text>
+  <text x="96" y="403" fill="#8A96A6" font-family="sans-serif" font-size="17">4 movements  ·  3 working sets</text>
+  <rect x="96" y="436" width="708" height="62" rx="18" fill="#C8FF3D"/>
+  <text x="450" y="476" fill="#0B0D10" font-family="sans-serif" font-size="18" font-weight="800" text-anchor="middle" letter-spacing="2">START WORKOUT  →</text>
+  <rect x="64" y="554" width="374" height="190" rx="26" fill="#13171D" stroke="#242B35" stroke-width="2"/>
+  <text x="94" y="594" fill="#38BDF8" font-family="sans-serif" font-size="15" font-weight="700" letter-spacing="2">STEPS · पावले</text>
+  <text x="94" y="665" fill="#F4F6F8" font-family="sans-serif" font-size="48" font-weight="700">5,240</text>
+  <text x="94" y="704" fill="#8A96A6" font-family="sans-serif" font-size="17">of 8,000 daily goal</text>
+  <rect x="462" y="554" width="374" height="190" rx="26" fill="#13171D" stroke="#242B35" stroke-width="2"/>
+  <text x="492" y="594" fill="#C8FF3D" font-family="sans-serif" font-size="15" font-weight="700" letter-spacing="2">ACTIVE KCAL</text>
+  <text x="492" y="665" fill="#F4F6F8" font-family="sans-serif" font-size="48" font-weight="700">286</text>
+  <text x="492" y="704" fill="#8A96A6" font-family="sans-serif" font-size="17">Health Connect</text>
+  <rect x="64" y="770" width="772" height="210" rx="26" fill="#13171D" stroke="#242B35" stroke-width="2"/>
+  <text x="96" y="816" fill="#38BDF8" font-family="sans-serif" font-size="16" font-weight="700" letter-spacing="2">WATER · पाणी</text>
+  <text x="96" y="875" fill="#F4F6F8" font-family="sans-serif" font-size="30" font-weight="700">1,250 / 2,500 ml</text>
+  <rect x="96" y="898" width="690" height="12" rx="6" fill="#1B212A"/>
+  <rect x="96" y="898" width="345" height="12" rx="6" fill="#38BDF8"/>
+  <rect x="96" y="928" width="180" height="36" rx="16" fill="#1B212A"/><text x="186" y="952" fill="#F4F6F8" font-family="sans-serif" font-size="15" text-anchor="middle">+250 ml</text>
+  <rect x="290" y="928" width="180" height="36" rx="16" fill="#1B212A"/><text x="380" y="952" fill="#F4F6F8" font-family="sans-serif" font-size="15" text-anchor="middle">+500 ml</text>
+  <text x="64" y="1080" fill="#8A96A6" font-family="sans-serif" font-size="15">ILLUSTRATIVE CONCEPT · FITPULSE BENTO v0.3</text>
+</svg>

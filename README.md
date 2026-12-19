@@ -2,7 +2,7 @@
 
 Offline-first workout logging, activity tracking, and training analytics for Android. Built with Kotlin, Jetpack Compose, Material 3, Room, Health Connect, and WorkManager.
 
-> **Current version:** `0.2.0` · **Project status:** onboarding, time-based greeting, and repository polish. All workout, set, body-metric, and hydration writes are local. Cloud sync is intentionally out of scope.
+> **Current version:** `0.3.0` · **Project status:** onboarding, gym utility, and release-readiness polish. All workout, set, body-metric, and hydration writes are local. Cloud sync is intentionally out of scope.
 
 ## Product direction
 
@@ -18,15 +18,17 @@ FitPulse Bento is designed for quick, one-handed gym logging: a dark editorial c
 
 ## Screens & visual references
 
-The app includes Today Bento, Active Workout with a rest HUD, Routines & Exercise Library, Progress, and Profile surfaces. The requested visual references—**Today Bento**, **Live Rest HUD**, **Routines & 1RM Analytics**, and the Monday–Saturday exercise library—were not present in the repository when implementation began, so no reference artwork is embedded or represented as an approved asset.
+The app includes Today Bento, Active Workout with a rest HUD, Routines & Exercise Library, Progress, and Profile surfaces. The following **original illustrative concepts** were created from the product brief because the previously approved source images were not available in the repository. They are not device screenshots or supplied/approved artwork.
 
-Screenshot checklist:
+| Today Bento | Live Rest HUD | Routines & 1RM Analytics |
+| --- | --- | --- |
+| ![Illustrative Today Bento concept](docs/screenshots/today-bento.svg) | ![Illustrative rest HUD concept](docs/screenshots/live-rest-hud.svg) | ![Illustrative routines and analytics concept](docs/screenshots/routines-1rm-analytics.svg) |
 
-- [ ] Capture `today-bento.png` on a device/emulator.
-- [ ] Capture `live-rest-hud.png` with the rest timer visible.
-- [ ] Capture `routines-1rm-analytics.png`.
-- [ ] Add the approved `mon-sat-exercise-library.png` reference.
-- [ ] Confirm images are approved for public repository use and add them under [`docs/screenshots/`](docs/screenshots/README.md).
+**Monday–Saturday exercise library concept**
+
+![Illustrative Monday–Saturday exercise library concept](docs/screenshots/mon-sat-exercise-library.svg)
+
+Device-captured screenshots are still not included. See [`docs/screenshots/`](docs/screenshots/README.md) for the capture checklist.
 
 The exercise catalog follows the Monday–Saturday reference split:
 
@@ -67,18 +69,20 @@ app/src/main/java/com/fitpulse/bento/
 
 - Start a seeded split, prefilled working sets, set tags, exercise swaps, notes, and offline session history.
 - Add sets and run a rest countdown; a public lock-screen notification and completion reminder are shown when notifications are allowed.
+- Keep the rest deadline across configuration changes and app process restarts; adjust it by 30 seconds or skip it.
 - Track cardio duration and intervals; use the kg/lbs input toggle.
+- Calculate per-side plate loading with kg/lb plate sets and selectable standard bar weights.
 - Log water in 250 ml / 500 ml increments against a 2,500 ml daily goal.
-- Read steps and active calories from Health Connect on request. If permission is not granted, the app can estimate calories using steps and locally saved weight/height: `steps × 0.04 × (weight / 70) × (height / 170)`, bounded to a conservative range.
+- Read steps and active calories from Health Connect on request. A status card shows Connected, Permission Needed, or Fallback Formula Active. If calories are unavailable, the app estimates them using steps and locally saved weight/height: `steps × 0.04 × (weight / 70) × (height / 170)`, bounded to a conservative range.
 - Review saved sessions, estimated 1RM, training volume, and muscle-group distribution.
 - Share workout history as CSV or JSON; calculate per-side plate loading and warm-up percentages.
 - Schedule two-hour hydration reminders, quiet from 22:00 to 07:00 and snoozed while a workout is active.
 
-## Privacy & permissions
+## Permissions & privacy
 
-Health Connect is optional. FitPulse requests read access only for **Steps** and **Active calories burned**, and only when the user taps the sync action. The app does not request location, contacts, or background health access. If Health Connect is unavailable or access is declined, local workout logging continues without it.
+Health Connect is optional. FitPulse requests read access only for **Steps** and **Active calories burned**, and only when the user taps the sync action. The Today/Profile status card indicates whether access is connected, needs permission, or the fallback formula is active. If Health Connect is unavailable or access is declined, local workout logging continues without it; calorie fallback uses profile weight and height stored on device.
 
-Android 13+ notification permission is needed for water and rest-timer notifications. WorkManager checks quiet hours and suppresses hydration prompts during an active workout. Health values, body metrics, workouts, and water entries are stored locally in the app's Room database/preferences. Exports are created in the app cache and shared only after the user selects a destination.
+Android 13+ notification permission is needed for water and rest-timer notifications. WorkManager checks quiet hours and suppresses hydration prompts during an active workout. The name, height, and weight profile is stored locally with DataStore; workouts, health values, body metrics, and water entries are stored locally in Room/preferences. **Age and sex are not collected.** No profile or health data is sent to a server. Exports are created in the app cache and shared only after the user selects a destination.
 
 ## Build
 
@@ -90,7 +94,9 @@ Requirements: Android Studio with Android SDK Platform 36, JDK 17, and a connect
 ./gradlew testDebugUnitTest
 ```
 
-Unit tests cover BMI calculation/categories, local-time greeting boundaries, and the step-calorie fallback formula.
+Unit tests cover BMI calculation/categories, local-time greeting boundaries, the step-calorie fallback formula, plate breakdowns, and profile unit conversion.
+
+See [`CHANGELOG.md`](CHANGELOG.md) for release notes.
 
 Install the debug APK from `app/build/outputs/apk/debug/app-debug.apk`, or open the project in Android Studio and run the `app` configuration. The first build downloads Gradle and Maven dependencies.
 

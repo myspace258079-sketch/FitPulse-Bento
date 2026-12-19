@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.fitpulse.bento.ui.WorkoutUiState
 import com.fitpulse.bento.ui.components.BentoCard
 import com.fitpulse.bento.ui.components.RestTimerHUD
+import com.fitpulse.bento.ui.components.PlateCalculatorSheet
 import com.fitpulse.bento.ui.components.SetRow
 import com.fitpulse.bento.ui.theme.Lime
 import com.fitpulse.bento.data.local.ExerciseSeed
@@ -47,9 +48,11 @@ fun ActiveWorkoutScreen(
     onUnitChange: (Boolean) -> Unit
 ) {
     var menuExercise by remember { mutableStateOf<Long?>(null) }
+    var plateCalculatorOpen by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text(if (state.activeWorkoutId == null) "Ready when you are." else "Stay in your flow.", style = MaterialTheme.typography.headlineMedium)
         Text("ACTIVE SESSION · चालू व्यायाम", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.material3.TextButton(onClick = { plateCalculatorOpen = true }) { Text("Plate calculator · kg / lbs") }
         if (state.activeWorkoutId == null) {
             BentoCard {
                 Text("Your ${state.selectedDay} plan is ready.", style = MaterialTheme.typography.titleLarge)
@@ -121,6 +124,13 @@ fun ActiveWorkoutScreen(
             Button(onClick = onFinish, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Lime)) {
                 Text("FINISH WORKOUT", color = MaterialTheme.colorScheme.onPrimary)
             }
+        }
+        if (plateCalculatorOpen) {
+            PlateCalculatorSheet(
+                usePounds = state.usePounds,
+                onUnitChange = onUnitChange,
+                onDismiss = { plateCalculatorOpen = false }
+            )
         }
     }
 }

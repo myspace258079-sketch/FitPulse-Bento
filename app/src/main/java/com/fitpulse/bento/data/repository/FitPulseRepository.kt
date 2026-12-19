@@ -9,6 +9,7 @@ import com.fitpulse.bento.data.local.SetEntryEntity
 import com.fitpulse.bento.data.local.mondayToSaturdaySeeds
 import com.fitpulse.bento.data.health.HealthConnectManager
 import com.fitpulse.bento.data.health.StepCaloriesMapper
+import com.fitpulse.bento.data.catalog.DataSyncManager
 import com.fitpulse.bento.data.prefs.UserProfile
 import com.fitpulse.bento.data.prefs.UserProfileStore
 import java.time.LocalDate
@@ -20,6 +21,7 @@ class FitPulseRepository(
 ) {
     val dao: FitPulseDao = database.dao()
     val healthConnect = HealthConnectManager(context)
+    val dataSyncManager = DataSyncManager(context)
     private val preferences = context.getSharedPreferences("fitpulse_settings", Context.MODE_PRIVATE)
 
     fun todayKey(): String = LocalDate.now().toString()

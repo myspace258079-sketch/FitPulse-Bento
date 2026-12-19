@@ -121,6 +121,17 @@ fun ActiveWorkoutScreen(
                     minLines = 2
                 )
             }
+            val completedSets = state.exercises.sumOf { it.completedSets }
+            val plannedSets = state.exercises.sumOf { if (it.cardio) 1 else 3 }
+            BentoCard {
+                Text("WORKOUT SUMMARY", color = Lime, style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(6.dp))
+                Text("$completedSets / $plannedSets sets completed", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    "${state.exercises.count { it.completedSets > 0 }} / ${state.exercises.size} movements started",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
             Button(onClick = onFinish, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Lime)) {
                 Text("FINISH WORKOUT", color = MaterialTheme.colorScheme.onPrimary)
             }

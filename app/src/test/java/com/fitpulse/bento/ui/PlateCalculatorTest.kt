@@ -34,5 +34,19 @@ class PlateCalculatorTest {
         assertNull(PlateCalculator.breakdown(15.0, 20.0, listOf(5.0)))
         assertNull(PlateCalculator.breakdown(Double.NaN, 20.0, listOf(5.0)))
         assertNull(PlateCalculator.breakdown(60.0, 20.0, listOf(0.0)))
+        assertNull(PlateCalculator.breakdown(60.0, 20.0, listOf(Double.POSITIVE_INFINITY)))
+        assertNull(PlateCalculator.breakdown(60.0, Double.NEGATIVE_INFINITY, listOf(5.0)))
+    }
+
+    @Test
+    fun fractionalTargetsReportTheNearestPlateLoadWithoutOverloading() {
+        val result = PlateCalculator.breakdown(
+            targetWeight = 100.01,
+            barWeight = 20.0,
+            availablePlates = listOf(25.0, 10.0, 5.0, 2.5, 1.0)
+        )!!
+
+        assertEquals(100.0, result.loadedWeight, 0.0001)
+        assertEquals(100.01, result.targetWeight, 0.0001)
     }
 }

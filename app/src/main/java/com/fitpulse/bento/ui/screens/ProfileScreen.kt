@@ -31,6 +31,7 @@ fun ProfileScreen(
     onEditProfile: () -> Unit,
     onConnectHealth: () -> Unit,
     onExport: (String) -> Unit,
+    onVerifyBackup: () -> Unit,
     onReminders: () -> Unit
 ) {
     val profile: UserProfile = state.profile
@@ -104,6 +105,15 @@ fun ProfileScreen(
                 Button(onClick = { onExport("CSV") }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) { Text("Share CSV") }
                 Button(onClick = { onExport("JSON") }, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) { Text("Share JSON") }
             }
+            Spacer(Modifier.height(8.dp))
+            Button(onClick = onVerifyBackup, colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
+                Text("Verify a backup file")
+            }
+            Text(
+                "Choose a FitPulse CSV or JSON export to validate it locally; no data is uploaded or restored.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall
+            )
         }
     }
 }

@@ -68,6 +68,21 @@ data class BodyMetricEntity(
     val heightCm: Double
 )
 
+@Entity(tableName = "routine_templates")
+data class RoutineTemplateEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val title: String,
+    val sourceDay: String,
+    val exerciseNames: String,
+    val createdAt: Long
+) {
+    fun exerciseNameList(): List<String> = exerciseNames.split(EXERCISE_NAME_SEPARATOR).filter { it.isNotBlank() }
+
+    companion object {
+        const val EXERCISE_NAME_SEPARATOR = "\u001F"
+    }
+}
+
 data class ExerciseSeed(
     val name: String,
     val muscle: String,

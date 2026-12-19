@@ -43,6 +43,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.PermissionController
 import com.fitpulse.bento.ui.ExportManager
+import com.fitpulse.bento.data.format.WorkoutBackupCodec
 import com.fitpulse.bento.ui.WorkoutViewModel
 import com.fitpulse.bento.ui.screens.ActiveWorkoutScreen
 import com.fitpulse.bento.ui.screens.AnalyticsScreen
@@ -54,7 +55,13 @@ import com.fitpulse.bento.ui.screens.GreetingSplashScreen
 import com.fitpulse.bento.ui.theme.Canvas
 import com.fitpulse.bento.ui.theme.FitPulseTheme
 import com.fitpulse.bento.workers.ReminderScheduler
+import com.fitpulse.bento.workers.CatalogSyncScheduler
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 
 private enum class AppTab(val label: String) {
     Today("Today"), Workout("Workout"), Routines("Routines"), Progress("Progress"), Profile("Profile")
@@ -90,6 +97,34 @@ class MainActivity : ComponentActivity() {
                     if (allowed) ReminderScheduler.schedule(context)
                     else Toast.makeText(context, "Notifications are off; reminders stay disabled.", Toast.LENGTH_SHORT).show()
                 }
+                val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri != null) {
+                        coroutineScope.launch {
+                            val verificationMessage = try {
+                                withContext(Dispatchers.IO) {
+                                    val content = context.contentResolver.openInputStream(uri)?.use { it.readBounded(MAX_BACKUP_BYTES) }
+                                        ?: error("Could not open the selected backup.")
+                                    val source = content.toString(Charsets.UTF_8)
+                                    val mimeType = context.contentResolver.getType(uri).orEmpty()
+                                    val isCsv = mimeType.contains("csv", ignoreCase = true) ||
+                                        uri.lastPathSegment?.endsWith(".csv", ignoreCase = true) == true
+                                    val verified = if (isCsv) {
+                                        WorkoutBackupCodec.verifyCsv(source)
+                                    } else {
+                                        WorkoutBackupCodec.verifyJson(source)
+                                    }
+                                    "Valid ${if (isCsv) "CSV" else "JSON"} backup · ${verified.workoutCount} workouts, " +
+                                        "${verified.setCount} sets, ${verified.activityDays} activity days, ${verified.bodyMetrics} body metrics."
+                                }
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (error: Exception) {
+                                "Backup verification failed: ${error.localizedMessage ?: "Invalid file."}"
+                            }
+                            snackbarHost.showSnackbar(verificationMessage)
+                        }
+                    }
+                }
                 val connectOrRefreshHealth = {
                     val manager = (application as FitPulseApplication).repository.healthConnect
                     if (manager.availability() != HealthConnectClient.SDK_AVAILABLE) {
@@ -101,7 +136,10 @@ class MainActivity : ComponentActivity() {
                     }
                 }
 
-                LaunchedEffect(Unit) { ReminderScheduler.schedule(context) }
+                LaunchedEffect(Unit) {
+                    ReminderScheduler.schedule(context)
+                    CatalogSyncScheduler.schedulePeriodic(context)
+                }
                 LaunchedEffect(state.profileLoaded, state.profile.onboardingComplete) {
                     if (state.profileLoaded && state.profile.onboardingComplete && !greetingShown) {
                         greetingShown = true
@@ -198,8 +236,14 @@ class MainActivity : ComponentActivity() {
                                 AppTab.Routines -> RoutinesScreen(
                                     selectedDay = state.selectedDay,
                                     exercises = viewModel.availableExercises(),
+                                    routineTemplates = state.routineTemplates,
+                                    syncStatus = state.catalogSyncStatus,
+                                    syncMessage = state.catalogSyncMessage,
                                     onSelectDay = viewModel::selectDay,
-                                    onStart = { viewModel.startWorkout(); tab = AppTab.Workout }
+                                    onStart = { viewModel.startWorkout(); tab = AppTab.Workout },
+                                    onDuplicate = viewModel::duplicateSelectedRoutine,
+                                    onStartTemplate = { template -> viewModel.startWorkout(template); tab = AppTab.Workout },
+                                    onSyncCatalog = viewModel::requestCatalogSync
                                 )
                                 AppTab.Progress -> AnalyticsScreen(state)
                                 AppTab.Profile -> ProfileScreen(
@@ -215,6 +259,9 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                     },
+                                    onVerifyBackup = {
+                                        backupLauncher.launch(arrayOf("application/json", "text/csv"))
+                                    },
                                     onReminders = {
                                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                                             notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -225,9 +272,26 @@ class MainActivity : ComponentActivity() {
                                 )
                             }
                         }
+
                     }
                 }
             }
         }
     }
+}
+
+private const val MAX_BACKUP_BYTES = 10 * 1024 * 1024
+
+private fun InputStream.readBounded(maxBytes: Int): ByteArray {
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(8 * 1024)
+    var total = 0
+    while (true) {
+        val count = read(buffer)
+        if (count < 0) break
+        total += count
+        require(total <= maxBytes) { "Backup file exceeds the 10 MB limit." }
+        output.write(buffer, 0, count)
+    }
+    return output.toByteArray()
 }

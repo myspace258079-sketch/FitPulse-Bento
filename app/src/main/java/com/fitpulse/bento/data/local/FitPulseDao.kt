@@ -66,6 +66,12 @@ interface FitPulseDao {
     @Insert
     suspend fun addBodyMetric(metric: BodyMetricEntity)
 
+    @Insert
+    suspend fun addRoutineTemplate(template: RoutineTemplateEntity): Long
+
+    @Query("SELECT * FROM routine_templates ORDER BY createdAt DESC")
+    fun routineTemplates(): Flow<List<RoutineTemplateEntity>>
+
     @Query("SELECT * FROM workouts WHERE id = :id LIMIT 1")
     suspend fun workout(id: Long): WorkoutEntity?
 

@@ -8,9 +8,11 @@ import com.fitpulse.bento.data.local.DailyActivityEntity
 import com.fitpulse.bento.data.local.WorkoutEntity
 import com.fitpulse.bento.data.local.SetEntryEntity
 import com.fitpulse.bento.data.local.WorkoutExerciseEntity
+import com.fitpulse.bento.data.local.RoutineTemplateEntity
 import com.fitpulse.bento.data.local.mondayToSaturdaySeeds
 import com.fitpulse.bento.data.repository.FitPulseRepository
 import com.fitpulse.bento.data.prefs.UserProfile
+import com.fitpulse.bento.data.catalog.CatalogSyncStatus
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +42,10 @@ data class WorkoutUiState(
     val selectedDay: String = "Mon",
     val activity: DailyActivityEntity = DailyActivityEntity(day = ""),
     val exercises: List<WorkoutExerciseUi> = emptyList(),
+    val catalogExercises: List<com.fitpulse.bento.data.local.ExerciseSeed> = mondayToSaturdaySeeds,
+    val catalogSyncStatus: CatalogSyncStatus = CatalogSyncStatus.CACHED,
+    val catalogSyncMessage: String = "Bundled catalog ready.",
+    val routineTemplates: List<RoutineTemplateEntity> = emptyList(),
     val workouts: List<WorkoutEntity> = emptyList(),
     val sets: List<SetEntryEntity> = emptyList(),
     val workoutExercises: List<WorkoutExerciseEntity> = emptyList(),
@@ -66,6 +72,16 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         val (weight, height) = repository.bodyMetrics()
         _state.value = _state.value.copy(bodyWeightKg = weight, bodyHeightCm = height)
         viewModelScope.launch { refreshHealthStatus() }
+        viewModelScope.launch {
+            repository.dataSyncManager.restoreCachedCatalog()
+            repository.dataSyncManager.state.collect { catalogState ->
+                _state.value = _state.value.copy(
+                    catalogExercises = mergeExerciseCatalog(catalogState.remoteExercises),
+                    catalogSyncStatus = catalogState.status,
+                    catalogSyncMessage = catalogState.message
+                )
+            }
+        }
         viewModelScope.launch {
             repository.userProfile.collect { profile ->
                 _state.value = _state.value.copy(
@@ -122,6 +138,9 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             repository.dao.allWorkoutExercises().collect { _state.value = _state.value.copy(workoutExercises = it) }
         }
+        viewModelScope.launch {
+            repository.dao.routineTemplates().collect { _state.value = _state.value.copy(routineTemplates = it) }
+        }
     }
 
     fun selectDay(day: String) {
@@ -146,13 +165,23 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun startWorkout() {
+    fun startWorkout(template: RoutineTemplateEntity? = null) {
         if (_state.value.activeWorkoutId != null) return
         val day = _state.value.selectedDay
-        val plan = repository.exercisesForToday().filter { day in it.days.split(" · ") }
+        val catalog = _state.value.catalogExercises
+        val plan = if (template == null) {
+            catalog.filter { day in it.days.split(" · ") }
+        } else {
+            val seedsByName = catalog.associateBy { it.name.lowercase() }
+            template.exerciseNameList().mapNotNull { seedsByName[it.lowercase()] }
+        }
+        if (plan.isEmpty() || (template != null && plan.size != template.exerciseNameList().size)) {
+            _state.value = _state.value.copy(errorMessage = "This routine contains exercises not available in the current catalog.")
+            return
+        }
         viewModelScope.launch {
             try {
-                val workoutId = repository.dao.createWorkout("$day training", plan.map { it.name })
+                val workoutId = repository.dao.createWorkout(template?.title ?: "$day training", plan.map { it.name })
                 val dbExercises = repository.dao.workoutExercisesFor(workoutId)
                 val exerciseUi = plan.mapIndexed { index, seed ->
                     WorkoutExerciseUi(
@@ -194,7 +223,7 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun swapExercise(exerciseId: Long, newName: String) {
-        val seed = mondayToSaturdaySeeds.firstOrNull { it.name == newName } ?: return
+        val seed = _state.value.catalogExercises.firstOrNull { it.name == newName } ?: return
         viewModelScope.launch {
             try {
                 repository.dao.renameWorkoutExercise(exerciseId, newName)
@@ -264,6 +293,31 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
                 _state.value = _state.value.copy(errorMessage = error.localizedMessage ?: "Could not save water")
             }
         }
+    }
+
+    fun duplicateSelectedRoutine() {
+        val day = _state.value.selectedDay
+        val plan = _state.value.catalogExercises.filter { day in it.days.split(" · ") }
+        if (plan.isEmpty()) return
+        val copyNumber = _state.value.routineTemplates.count { it.sourceDay == day } + 1
+        val template = RoutineTemplateEntity(
+            title = "$day split copy $copyNumber",
+            sourceDay = day,
+            exerciseNames = plan.joinToString(RoutineTemplateEntity.EXERCISE_NAME_SEPARATOR) { it.name },
+            createdAt = System.currentTimeMillis()
+        )
+        viewModelScope.launch {
+            try {
+                repository.dao.addRoutineTemplate(template)
+                _state.value = _state.value.copy(errorMessage = null)
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(errorMessage = error.localizedMessage ?: "Could not duplicate routine")
+            }
+        }
+    }
+
+    fun requestCatalogSync() {
+        repository.dataSyncManager.requestSync()
     }
 
     fun saveBodyMetrics(weight: Double, height: Double) {
@@ -382,7 +436,10 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
         _state.value = _state.value.copy(errorMessage = null)
     }
 
-    fun availableExercises() = mondayToSaturdaySeeds
+    fun availableExercises() = _state.value.catalogExercises
+
+    private fun mergeExerciseCatalog(remote: List<com.fitpulse.bento.data.local.ExerciseSeed>) =
+        (mondayToSaturdaySeeds + remote).associateBy { it.name.lowercase() }.values.toList()
 
     private companion object {
         const val REST_END_AT = "rest_timer_end_at"

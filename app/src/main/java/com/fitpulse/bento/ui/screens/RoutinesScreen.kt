@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.fitpulse.bento.data.local.ExerciseSeed
+import com.fitpulse.bento.data.local.RoutineTemplateEntity
+import com.fitpulse.bento.data.catalog.CatalogSyncStatus
 import com.fitpulse.bento.ui.components.BentoCard
 import com.fitpulse.bento.ui.theme.Lime
 
@@ -22,8 +24,14 @@ import com.fitpulse.bento.ui.theme.Lime
 fun RoutinesScreen(
     selectedDay: String,
     exercises: List<ExerciseSeed>,
+    routineTemplates: List<RoutineTemplateEntity>,
+    syncStatus: CatalogSyncStatus,
+    syncMessage: String,
     onSelectDay: (String) -> Unit,
-    onStart: () -> Unit
+    onStart: () -> Unit,
+    onDuplicate: () -> Unit,
+    onStartTemplate: (RoutineTemplateEntity) -> Unit,
+    onSyncCatalog: () -> Unit
 ) {
     val days = listOf("Mon", "Wed", "Thu", "Fri", "Sat")
     val plan = exercises.filter { selectedDay in it.days.split(" · ") }
@@ -53,6 +61,35 @@ fun RoutinesScreen(
             Button(onClick = onStart, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = Lime)) {
                 Text("Start this split", color = MaterialTheme.colorScheme.onPrimary)
             }
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = onDuplicate,
+                modifier = Modifier.fillMaxWidth(),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Text("Duplicate this split")
+            }
+        }
+        BentoCard {
+            Text(
+                when (syncStatus) {
+                    CatalogSyncStatus.CACHED -> "CATALOG · CACHED"
+                    CatalogSyncStatus.UPDATING -> "CATALOG · UPDATING"
+                    CatalogSyncStatus.OFFLINE_FALLBACK -> "CATALOG · OFFLINE FALLBACK"
+                },
+                color = if (syncStatus == CatalogSyncStatus.UPDATING) MaterialTheme.colorScheme.secondary else Lime,
+                style = MaterialTheme.typography.labelLarge
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(syncMessage, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(8.dp))
+            Button(
+                onClick = onSyncCatalog,
+                enabled = syncStatus != CatalogSyncStatus.UPDATING,
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Text("Download catalog")
+            }
         }
         plan.forEachIndexed { index, exercise ->
             BentoCard {
@@ -69,6 +106,26 @@ fun RoutinesScreen(
                     else "Last session · ${exercise.previousKg} kg × ${exercise.previousReps}",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+        if (routineTemplates.isNotEmpty()) {
+            Text("YOUR DUPLICATES", color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelLarge)
+            routineTemplates.forEach { template ->
+                BentoCard {
+                    Text(template.title, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "${template.exerciseNameList().size} movements · copied from ${template.sourceDay}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Button(
+                        onClick = { onStartTemplate(template) },
+                        colors = ButtonDefaults.buttonColors(containerColor = Lime)
+                    ) {
+                        Text("Start this copy", color = MaterialTheme.colorScheme.onPrimary)
+                    }
+                }
             }
         }
     }

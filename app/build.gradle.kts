@@ -5,6 +5,16 @@ plugins {
     alias(libs.plugins.kotlin.kapt)
 }
 
+fun String.asBuildConfigLiteral(): String =
+    "\"" + replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "").replace("\r", "") + "\""
+
+val catalogUrl = providers.gradleProperty("FITPULSE_CATALOG_URL")
+    .orElse(providers.environmentVariable("FITPULSE_CATALOG_URL"))
+    .getOrElse("")
+val catalogAllowedHosts = providers.gradleProperty("FITPULSE_CATALOG_ALLOWED_HOSTS")
+    .orElse(providers.environmentVariable("FITPULSE_CATALOG_ALLOWED_HOSTS"))
+    .getOrElse("")
+
 android {
     namespace = "com.fitpulse.bento"
     compileSdk = 36
@@ -13,8 +23,10 @@ android {
         applicationId = "com.fitpulse.bento"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "0.3.0"
+        versionCode = 4
+        versionName = "0.4.0"
+        buildConfigField("String", "CATALOG_URL", catalogUrl.asBuildConfigLiteral())
+        buildConfigField("String", "CATALOG_ALLOWED_HOSTS", catalogAllowedHosts.asBuildConfigLiteral())
     }
 
     buildFeatures {

@@ -14,5 +14,6 @@ The SVGs in this folder are original **illustrative concepts** made from the Fit
 - [ ] Capture `routines-1rm-analytics.png`.
 - [ ] Add the approved `mon-sat-exercise-library.png` reference, if available.
 - [ ] Confirm images are approved for public repository use and update the README links.
+- [ ] Use demo-only profile/workout values and remove personal data before committing captures.
 
 Use real app captures or approved design assets for these PNGs. Keep the SVG concepts labeled as illustrative.

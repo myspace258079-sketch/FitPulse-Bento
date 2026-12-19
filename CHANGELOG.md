@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.4.0
+
+- Added optional HTTPS catalog downloads with exact-host allowlisting, network checks, bounded responses, schema/checksum validation, and atomic offline caching.
+- Added local CSV/JSON backup verification with round-trip parser tests and Profile file selection.
+- Added duplicateable local workout split templates, catalog sync status, and a pre-finish completed-set summary.
+- Added Android network permissions, a seven-day debug APK CI artifact, a contributor security checklist, and device screenshot guidance.
+
 ## v0.3.0
 
 - Added a kg/lb plate calculator with standard bar selections and a per-side breakdown.

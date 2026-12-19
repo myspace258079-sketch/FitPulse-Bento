@@ -9,14 +9,35 @@ import com.fitpulse.bento.data.local.SetEntryEntity
 import com.fitpulse.bento.data.local.mondayToSaturdaySeeds
 import com.fitpulse.bento.data.health.HealthConnectManager
 import com.fitpulse.bento.data.health.StepCaloriesMapper
+import com.fitpulse.bento.data.prefs.UserProfile
+import com.fitpulse.bento.data.prefs.UserProfileStore
 import java.time.LocalDate
 
-class FitPulseRepository(context: Context, database: FitPulseDatabase) {
+class FitPulseRepository(
+    context: Context,
+    database: FitPulseDatabase,
+    private val userProfileStore: UserProfileStore
+) {
     val dao: FitPulseDao = database.dao()
     val healthConnect = HealthConnectManager(context)
     private val preferences = context.getSharedPreferences("fitpulse_settings", Context.MODE_PRIVATE)
 
     fun todayKey(): String = LocalDate.now().toString()
+
+    val userProfile = userProfileStore.profile
+
+    suspend fun saveUserProfile(profile: UserProfile) {
+        dao.addBodyMetric(
+            BodyMetricEntity(
+                recordedAt = System.currentTimeMillis(),
+                weightKg = profile.weightKg,
+                heightCm = profile.heightCm
+            )
+        )
+        preferences.edit().putFloat("weight_kg", profile.weightKg.toFloat())
+            .putFloat("height_cm", profile.heightCm.toFloat()).apply()
+        userProfileStore.save(profile.copy(name = profile.name.trim()))
+    }
 
     suspend fun ensureToday() {
         dao.insertActivity(DailyActivityEntity(day = todayKey()))

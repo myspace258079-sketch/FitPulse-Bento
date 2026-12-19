@@ -10,6 +10,7 @@ import com.fitpulse.bento.data.local.SetEntryEntity
 import com.fitpulse.bento.data.local.WorkoutExerciseEntity
 import com.fitpulse.bento.data.local.mondayToSaturdaySeeds
 import com.fitpulse.bento.data.repository.FitPulseRepository
+import com.fitpulse.bento.data.prefs.UserProfile
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,6 +44,8 @@ data class WorkoutUiState(
     val healthConnected: Boolean = false,
     val bodyWeightKg: Double = 70.0,
     val bodyHeightCm: Double = 170.0,
+    val profile: UserProfile = UserProfile(),
+    val profileLoaded: Boolean = false,
     val errorMessage: String? = null
 )
 
@@ -56,6 +59,16 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
     init {
         val (weight, height) = repository.bodyMetrics()
         _state.value = _state.value.copy(bodyWeightKg = weight, bodyHeightCm = height)
+        viewModelScope.launch {
+            repository.userProfile.collect { profile ->
+                _state.value = _state.value.copy(
+                    profile = profile,
+                    bodyWeightKg = profile.weightKg,
+                    bodyHeightCm = profile.heightCm,
+                    profileLoaded = true
+                )
+            }
+        }
         viewModelScope.launch {
             repository.ensureToday()
             repository.todayActivity()?.let { _state.value = _state.value.copy(activity = it) }
@@ -247,6 +260,23 @@ class WorkoutViewModel(application: Application) : AndroidViewModel(application)
                 _state.value = _state.value.copy(bodyWeightKg = weight, bodyHeightCm = height)
             } catch (error: Exception) {
                 _state.value = _state.value.copy(errorMessage = error.localizedMessage ?: "Could not save metrics")
+            }
+        }
+    }
+
+    fun saveProfile(profile: UserProfile, onSaved: () -> Unit = {}) {
+        viewModelScope.launch {
+            try {
+                repository.saveUserProfile(profile.copy(name = profile.name.trim(), onboardingComplete = true))
+                _state.value = _state.value.copy(
+                    profile = profile.copy(name = profile.name.trim(), onboardingComplete = true),
+                    bodyWeightKg = profile.weightKg,
+                    bodyHeightCm = profile.heightCm,
+                    errorMessage = null
+                )
+                onSaved()
+            } catch (error: Exception) {
+                _state.value = _state.value.copy(errorMessage = error.localizedMessage ?: "Could not save profile")
             }
         }
     }

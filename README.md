@@ -2,7 +2,7 @@
 
 Offline-first workout logging, activity tracking, and training analytics for Android. Built with Kotlin, Jetpack Compose, Material 3, Room, Health Connect, and WorkManager.
 
-> **Project status:** MVP implementation. All workout, set, body-metric, and hydration writes are local. Cloud sync is intentionally out of scope.
+> **Current version:** `0.2.0` · **Project status:** onboarding, time-based greeting, and repository polish. All workout, set, body-metric, and hydration writes are local. Cloud sync is intentionally out of scope.
 
 ## Product direction
 
@@ -11,11 +11,22 @@ FitPulse Bento is designed for quick, one-handed gym logging: a dark editorial c
 - **Canvas:** `#0B0D10` · **Card:** `#13171D` · **Elevated:** `#1B212A`
 - **Accent:** Electric Lime `#C8FF3D` · **Secondary:** Cyan `#38BDF8`
 - Marathi + English labels appear on the Today, workout, hydration, and profile surfaces.
+- First launch collects a trimmed name, height, and weight with metric/imperial input choices, shows a live BMI category summary, and saves the local profile in DataStore. Profile editing reuses the same form.
+- Every app launch after onboarding shows a local-time bilingual greeting for three seconds; tap anywhere to skip.
+- Age and sex are not collected because the BMI and fallback step-calorie calculation do not need them.
 - No analytics or health data leaves the device; there is no advertising SDK.
 
 ## Screens & visual references
 
-The app includes Today Bento, Active Workout with a rest HUD, Routines & Exercise Library, Progress, and Profile surfaces. The requested visual references—**Today Bento**, **Live Rest HUD**, and **Routines & 1RM Analytics**—were not present in the repository when implementation began, so no reference artwork is embedded or represented as an approved asset. Capture these three screens on an emulator/device and add them under `docs/screenshots/` when the approved images are available.
+The app includes Today Bento, Active Workout with a rest HUD, Routines & Exercise Library, Progress, and Profile surfaces. The requested visual references—**Today Bento**, **Live Rest HUD**, **Routines & 1RM Analytics**, and the Monday–Saturday exercise library—were not present in the repository when implementation began, so no reference artwork is embedded or represented as an approved asset.
+
+Screenshot checklist:
+
+- [ ] Capture `today-bento.png` on a device/emulator.
+- [ ] Capture `live-rest-hud.png` with the rest timer visible.
+- [ ] Capture `routines-1rm-analytics.png`.
+- [ ] Add the approved `mon-sat-exercise-library.png` reference.
+- [ ] Confirm images are approved for public repository use and add them under [`docs/screenshots/`](docs/screenshots/README.md).
 
 The exercise catalog follows the Monday–Saturday reference split:
 
@@ -31,6 +42,7 @@ The exercise catalog follows the Monday–Saturday reference split:
 flowchart LR
     UI[Compose UI] --> VM[ViewModel · StateFlow]
     VM --> DB[(Room · offline-first)]
+    VM --> DS[DataStore · user profile]
     VM --> HC[Health Connect · optional read]
     VM --> WM[WorkManager · reminders]
     DB --> OUT[CSV / JSON share]
@@ -41,10 +53,11 @@ app/src/main/java/com/fitpulse/bento/
 ├── data/
 │   ├── health/       Health Connect reads and calorie fallback mapper
 │   ├── local/        Room entities, DAO, database, exercise split seed data
+│   ├── prefs/        DataStore profile and BMI calculator
 │   └── repository/   Offline-first activity and profile data access
 ├── ui/
 │   ├── components/   BentoCard, SetRow, RestTimerHUD, WaterQuickTile
-│   ├── screens/     Today, Active Workout, Routines, Analytics, Profile
+│   ├── screens/     Onboarding, Greeting, Today, Workout, Routines, Analytics, Profile
 │   ├── theme/       Color, Type, Spacing, Shapes, Material 3 theme
 │   └── WorkoutViewModel.kt
 └── workers/         Hydration reminders, rest timer, backup placeholder
@@ -73,14 +86,17 @@ Requirements: Android Studio with Android SDK Platform 36, JDK 17, and a connect
 
 ```bash
 ./gradlew assembleDebug
+./gradlew lintDebug
 ./gradlew testDebugUnitTest
 ```
+
+Unit tests cover BMI calculation/categories, local-time greeting boundaries, and the step-calorie fallback formula.
 
 Install the debug APK from `app/build/outputs/apk/debug/app-debug.apk`, or open the project in Android Studio and run the `app` configuration. The first build downloads Gradle and Maven dependencies.
 
 ## Roadmap
 
-- Add persistent Room-backed workout resume and richer body-metric history.
+- Add richer body-metric history and additional onboarding localization.
 - Add CSV/JSON import, scheduled encrypted backup, and user-configurable reminder windows.
 - Evaluate opt-in cloud sync only after local-first behavior and conflict resolution are designed.
 - Expand chart history and add more exercise splits without interrupting the active workout flow.

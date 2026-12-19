@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -22,35 +21,45 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.fitpulse.bento.ui.WorkoutUiState
 import com.fitpulse.bento.ui.components.BentoCard
+import com.fitpulse.bento.data.prefs.UserProfile
 import com.fitpulse.bento.ui.theme.Lime
 
 @Composable
 fun ProfileScreen(
     state: WorkoutUiState,
-    onSaveMetrics: (Double, Double) -> Unit,
+    onEditProfile: () -> Unit,
     onExport: (String) -> Unit,
     onReminders: () -> Unit
 ) {
-    var weight by remember(state.bodyWeightKg) { mutableStateOf("%.1f".format(state.bodyWeightKg)) }
-    var height by remember(state.bodyHeightCm) { mutableStateOf("%.0f".format(state.bodyHeightCm)) }
+    val profile: UserProfile = state.profile
     var barWeight by remember { mutableStateOf("20") }
     var targetWeight by remember { mutableStateOf("60") }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Your training setup.", style = MaterialTheme.typography.headlineMedium)
         Text("PROFILE · प्रोफाइल", color = MaterialTheme.colorScheme.onSurfaceVariant)
         BentoCard {
-            Text("BODY METRICS", color = Lime, style = MaterialTheme.typography.labelLarge)
+            Text(profile.name, color = Lime, style = MaterialTheme.typography.titleLarge)
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(weight, { weight = it }, label = { Text("Weight kg") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f), singleLine = true)
-                OutlinedTextField(height, { height = it }, label = { Text("Height cm") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f), singleLine = true)
+                Column(Modifier.weight(1f)) {
+                    Text("Weight", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("%.1f kg · %.1f lbs".format(profile.weightKg, profile.weightKg * 2.20462262))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text("Height", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("%.1f cm".format(profile.heightCm))
+                }
+            }
+            val bmi = profile.bmi
+            if (bmi != null) {
+                Spacer(Modifier.height(6.dp))
+                Text("BMI %.1f · %s".format(bmi, com.fitpulse.bento.data.prefs.BmiCalculator.category(bmi).displayName))
             }
             Spacer(Modifier.height(8.dp))
-            Button(
-                onClick = { onSaveMetrics(weight.toDoubleOrNull() ?: return@Button, height.toDoubleOrNull() ?: return@Button) },
-                colors = ButtonDefaults.buttonColors(containerColor = Lime)
-            ) { Text("Save metrics", color = MaterialTheme.colorScheme.onPrimary) }
-            Text("Only stored on this device. Used for estimated calorie calculations.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            Button(onClick = onEditProfile, colors = ButtonDefaults.buttonColors(containerColor = Lime)) {
+                Text("Edit profile", color = MaterialTheme.colorScheme.onPrimary)
+            }
+            Text("Name and body metrics stay on this device. Metrics inform the optional step-calorie estimate.", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
         BentoCard {
             Text("PLATE CALCULATOR", color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelLarge)

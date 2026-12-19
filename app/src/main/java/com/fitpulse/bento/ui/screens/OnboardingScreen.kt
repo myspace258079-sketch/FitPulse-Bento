@@ -24,11 +24,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import java.util.Locale
 import com.fitpulse.bento.data.prefs.BmiCalculator
 import com.fitpulse.bento.data.prefs.UserProfile
 import com.fitpulse.bento.ui.components.BentoCard
 import com.fitpulse.bento.ui.theme.Lime
+import java.util.Locale
 
 @Composable
 fun OnboardingScreen(
@@ -44,10 +44,6 @@ fun OnboardingScreen(
     var heightFeetInput by remember(initialProfile) {
         mutableStateOf((initialProfile.heightCm / 30.48).toInt().toString())
     }
-
-    private fun parseNumber(value: String): Double? = value.trim().replace(',', '.').toDoubleOrNull()
-
-    private fun formatNumber(value: Double): String = String.format(Locale.US, "%.1f", value)
     var heightInchesInput by remember(initialProfile) {
         mutableStateOf(formatNumber((initialProfile.heightCm / 2.54) % 12))
     }
@@ -261,3 +257,7 @@ private fun UnitChoice(label: String, selected: Boolean, onClick: () -> Unit) {
         Text(label)
     }
 }
+
+private fun parseNumber(value: String): Double? = value.trim().replace(',', '.').toDoubleOrNull()
+
+private fun formatNumber(value: Double): String = String.format(Locale.US, "%.1f", value)

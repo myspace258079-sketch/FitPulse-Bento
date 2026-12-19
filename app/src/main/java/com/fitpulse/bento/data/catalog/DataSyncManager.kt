@@ -5,6 +5,7 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import com.fitpulse.bento.BuildConfig
 import com.fitpulse.bento.data.local.ExerciseSeed
+import com.fitpulse.bento.workers.CatalogSyncScheduler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

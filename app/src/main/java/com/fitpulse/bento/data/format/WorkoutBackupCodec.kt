@@ -132,7 +132,7 @@ object WorkoutBackupCodec {
                 id = value.requiredLong("id").also { require(it > 0) { "Invalid workout id." } },
                 title = value.requiredString("title").requireNonBlank("workout title"),
                 startedAt = startedAt.also { require(it >= 0) { "Invalid workout start time." } },
-                finishedAt = value["finishedAt"].nullableLong("finishedAt"),
+                finishedAt = value.nullableLong("finishedAt"),
                 notes = value.requiredString("notes"),
                 exercises = value.requiredArray("exercises").map { exerciseItem ->
                     val exercise = exerciseItem.asObject("exercise")

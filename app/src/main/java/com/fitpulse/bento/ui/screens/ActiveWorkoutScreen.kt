@@ -122,7 +122,9 @@ fun ActiveWorkoutScreen(
                 )
             }
             val completedSets = state.exercises.sumOf { it.completedSets }
-            val plannedSets = state.exercises.sumOf { if (it.cardio) 1 else 3 }
+            val plannedSets = state.exercises.fold(0) { total, exercise ->
+                total + if (exercise.cardio) 1 else 3
+            }
             BentoCard {
                 Text("WORKOUT SUMMARY", color = Lime, style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(6.dp))

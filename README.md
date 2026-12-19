@@ -4,6 +4,8 @@ Offline-first workout logging, activity tracking, and training analytics for And
 
 > **Current version:** `0.4.0` · **Project status:** offline-first catalog download, backup verification, and release hardening. All workout, set, body-metric, and hydration writes remain local. Account-based cloud sync is out of scope.
 
+> **Visual quicklook:** 3-screen UI — [Today Bento](docs/screenshots/today-bento.svg), [Live Rest HUD](docs/screenshots/live-rest-hud.svg), [Routines & Analytics](docs/screenshots/routines-1rm-analytics.svg) · [Monday–Saturday exercise library](docs/screenshots/mon-sat-exercise-library.svg). These are illustrative references, not device screenshots.
+
 ## Product direction
 
 FitPulse Bento is designed for quick, one-handed gym logging: a dark editorial canvas, compact bento cards, prefilled working sets, a visible rest timer, and no ads interrupting active training.

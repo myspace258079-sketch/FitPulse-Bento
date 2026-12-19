@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.fitpulse.bento"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.fitpulse.bento"

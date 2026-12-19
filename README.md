@@ -69,7 +69,7 @@ Android 13+ notification permission is needed for water and rest-timer notificat
 
 ## Build
 
-Requirements: Android Studio with Android SDK Platform 35, JDK 17, and a connected device or emulator (API 26+).
+Requirements: Android Studio with Android SDK Platform 36, JDK 17, and a connected device or emulator (API 26+).
 
 ```bash
 ./gradlew assembleDebug

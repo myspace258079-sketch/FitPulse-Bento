@@ -16,6 +16,7 @@ data class HealthActivity(val steps: Long, val activeCalories: Double)
 class HealthConnectManager(context: Context) {
     private val appContext = context.applicationContext
     private val client by lazy { HealthConnectClient.getOrCreate(appContext) }
+    private val providerPackageName = "com.google.android.apps.healthdata"
 
     val permissions = setOf(
         HealthPermission.getReadPermission(StepsRecord::class),
@@ -24,7 +25,7 @@ class HealthConnectManager(context: Context) {
 
     fun availability(): Int = HealthConnectClient.getSdkStatus(
         appContext,
-        HealthConnectClient.DEFAULT_PROVIDER_PACKAGE_NAME
+        providerPackageName
     )
 
     suspend fun grantedPermissions(): Set<String> = client.permissionController.getGrantedPermissions()

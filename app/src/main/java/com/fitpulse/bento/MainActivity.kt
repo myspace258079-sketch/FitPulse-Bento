@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.health.connect.client.HealthConnectClient
-import androidx.health.connect.client.permission.PermissionController
+import androidx.health.connect.client.PermissionController
 import com.fitpulse.bento.ui.ExportManager
 import com.fitpulse.bento.ui.WorkoutViewModel
 import com.fitpulse.bento.ui.screens.ActiveWorkoutScreen
